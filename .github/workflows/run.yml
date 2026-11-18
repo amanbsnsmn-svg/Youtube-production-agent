@@ -1,3 +1,4 @@
+
 name: AI YouTube Production Agent
 
 on:
@@ -24,10 +25,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Initialize production project
+      - name: Initialize project and run Gemini research
         run: python run.py --topic "$TOPIC"
         env:
           TOPIC: ${{ inputs.topic }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
       - name: Save project workspace
         uses: actions/upload-artifact@v4
