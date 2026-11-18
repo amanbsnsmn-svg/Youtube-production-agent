@@ -1,6 +1,9 @@
+
 import argparse
+import json
 
 from main import check_project_files, create_project, STAGES
+from agents.research_agent import research_topic
 
 
 def main():
@@ -24,24 +27,57 @@ def main():
     print("=" * 35)
 
     if not check_project_files():
-        raise SystemExit("Required project files are missing.")
+        raise SystemExit(
+            "Required project files are missing."
+        )
 
+    # Step 1: Create project
     project_path, project_file = create_project(topic)
 
     print("\nProject initialized successfully!")
     print(f"Topic: {topic}")
     print(f"Workspace: {project_path}")
-    print(f"Project data: {project_file}")
 
+    # Step 2: Start Gemini research
+    print("\nStarting Gemini 3.1 Flash-Lite research...")
+
+    report, raw_result = research_topic(topic)
+
+    # Step 3: Save research files
+    research_folder = project_path / "research"
+    research_folder.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    report_file = research_folder / "research_report.md"
+
+    report_file.write_text(
+        report,
+        encoding="utf-8"
+    )
+
+    response_file = research_folder / "research_response.json"
+
+    response_file.write_text(
+        json.dumps(raw_result, indent=2),
+        encoding="utf-8"
+    )
+
+    print("\nResearch completed successfully!")
+    print(f"Research report: {report_file}")
+    print(f"Raw response: {response_file}")
+
+    # Step 4: Display production stages
     print("\nProduction stages:")
 
     for number, stage in enumerate(STAGES, start=1):
-        print(f"{number}. {stage} - Pending")
+        status = "Completed" if number == 1 else "Pending"
+        print(f"{number}. {stage} - {status}")
 
-    print("\nHuman approval is required.")
-    print("AI integrations will be connected in later stages.")
+    print("\nHuman approval is required at every stage.")
 
 
 if __name__ == "__main__":
     main()
-  
+    
