@@ -1,11 +1,9 @@
+
 import json
 import os
-import sys
 import urllib.error
 import urllib.request
-from pathlib import Path
 
-from main import make_slug
 
 MODEL = "gemini-3.1-flash-lite"
 
@@ -30,14 +28,23 @@ Requirements:
 5. Separate verified facts from estimates.
 6. Never invent statistics or sources.
 7. Identify claims requiring external verification.
+8. Focus on a US audience.
+9. Make the research useful for an engaging
+   and informative YouTube video.
 
 Structure:
-- Executive Summary
-- Key Facts and Statistics
-- Detailed Explanation
-- Important Dates
-- Surprising Insights
-- Further Verification Required
+
+# Executive Summary
+
+# Key Facts and Statistics
+
+# Detailed Explanation
+
+# Important Dates
+
+# Surprising Insights
+
+# Further Verification Required
 """
 
     url = (
@@ -47,9 +54,13 @@ Structure:
     )
 
     payload = {
-        "contents": [{
-            "parts": [{"text": prompt}]
-        }],
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt}
+                ]
+            }
+        ],
         "generationConfig": {
             "temperature": 0.3,
             "maxOutputTokens": 8000
@@ -68,7 +79,8 @@ Structure:
 
     try:
         with urllib.request.urlopen(
-            request, timeout=180
+            request,
+            timeout=180
         ) as response:
             result = json.loads(
                 response.read().decode("utf-8")
@@ -76,16 +88,25 @@ Structure:
 
     except urllib.error.HTTPError as error:
         details = error.read().decode(
-            "utf-8", errors="replace"
+            "utf-8",
+            errors="replace"
         )
+
         raise RuntimeError(
             f"Gemini API error {error.code}: {details}"
+        )
+
+    except urllib.error.URLError as error:
+        raise RuntimeError(
+            f"Network error: {error}"
         )
 
     candidates = result.get("candidates", [])
 
     if not candidates:
-        raise RuntimeError("Gemini returned no candidates.")
+        raise RuntimeError(
+            "Gemini returned no candidates."
+        )
 
     parts = candidates[0].get(
         "content", {}
@@ -98,49 +119,9 @@ Structure:
     ).strip()
 
     if not report:
-        raise RuntimeError("Research report is empty.")
+        raise RuntimeError(
+            "Gemini returned an empty research report."
+        )
 
     return report, result
-
-
-def main():
-    if len(sys.argv) < 2:
-        raise SystemExit(
-            "Usage: python agents/research_agent.py <topic>"
-        )
-
-    topic = " ".join(sys.argv[1:]).strip()
-
-    if not topic:
-        raise SystemExit("Topic cannot be empty.")
-
-    report, raw_result = research_topic(topic)
-
-    project_path = (
-        Path("projects") / make_slug(topic)
-    )
-
-    if not project_path.exists():
-        raise RuntimeError(
-            f"Project not found: {project_path}"
-        )
-
-    research_folder = project_path / "research"
-    research_folder.mkdir(parents=True, exist_ok=True)
-
-    (research_folder / "research_report.md").write_text(
-        report, encoding="utf-8"
-    )
-
-    (research_folder / "research_response.json").write_text(
-        json.dumps(raw_result, indent=2),
-        encoding="utf-8"
-    )
-
-    print("Research completed successfully.")
-    print(f"Report saved: {research_folder}")
-
-
-if __name__ == "__main__":
-    main()
-        
+                
