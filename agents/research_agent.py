@@ -20,19 +20,19 @@ for a US-focused finance YouTube channel.
 
 Research this topic: {topic}
 
-Requirements:
+RESEARCH REQUIREMENTS:
+
 1. Explain the subject accurately.
 2. Include relevant statistics and dates.
 3. Explain important financial concepts.
-4. Identify surprising facts.
+4. Identify surprising and interesting facts.
 5. Separate verified facts from estimates.
 6. Never invent statistics or sources.
 7. Identify claims requiring external verification.
-8. Focus on a US audience.
-9. Make the research useful for an engaging
-   and informative YouTube video.
+8. Focus on information useful for a US audience.
+9. Explain complex financial topics in simple language.
 
-Structure:
+STRUCTURE:
 
 # Executive Summary
 
@@ -124,4 +124,4 @@ Structure:
         )
 
     return report, result
-                
+    
