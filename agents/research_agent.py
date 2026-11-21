@@ -458,69 +458,200 @@ def normalize_url(url):
     except Exception:
         return url.strip().lower()
 
+def complete_references(report, selected_sources):
+    source_lookup = {
+        str(source.get("source_id")).upper(): source
+        for source in selected_sources
+        if source.get("source_id")
+    }
 
-def collect_sources(search_responses):
-    unique_sources = {}
+    # Extract individual and grouped citations:
+    # [S02] and [S02, S29] are both supported.
+    cited_ids = set()
 
-    for search_response in search_responses:
-        if not isinstance(search_response, dict):
+    bracket_contents = re.findall(r"\[([^\]]+)\]", report)
+
+    for bracket_content in bracket_contents:
+        found_ids = re.findall(
+            r"\bS\d+\b",
+            bracket_content,
+            flags=re.IGNORECASE
+        )
+        cited_ids.update(source_id.upper() for source_id in found_ids)
+
+    unknown_ids = sorted(
+        source_id
+        for source_id in cited_ids
+        if source_id not in source_lookup
+    )
+
+    valid_reference_ids = sorted(
+        source_id
+        for source_id in cited_ids
+        if source_id in source_lookup
+    )
+
+    if cited_ids:
+        reference_ids = valid_reference_ids
+    else:
+        reference_ids = sorted(source_lookup.keys())
+
+    # Build the reference section.
+    reference_lines = [
+        "10. Sources and References",
+        ""
+    ]
+
+    for source_id in reference_ids:
+        source = source_lookup[source_id]
+
+        reference_lines.append(
+            f"**[{source_id}]** "
+            f"{source.get('title') or 'Untitled source'}. "
+            f"{source.get('url') or ''} "
+            f"Classification: "
+            f"{source.get('source_type') or 'unknown'}. "
+            f"Published date: "
+            f"{source.get('published_date') or 'Not provided'}."
+        )
+
+    if not reference_ids:
+        reference_lines.append(
+            "No valid source references were available."
+        )
+
+    references_section = "\n".join(reference_lines)
+
+    # Remove every existing Section 10 reference section.
+    lines = report.splitlines()
+
+    reference_heading_pattern = re.compile(
+        r"^(#{1,6})\s*10\.\s*Sources and References\s*$",
+        re.IGNORECASE
+    )
+
+    any_heading_pattern = re.compile(r"^(#{1,6})\s+")
+
+    cleaned_lines = []
+    index = 0
+
+    while index < len(lines):
+        heading_match = reference_heading_pattern.match(
+            lines[index].strip()
+        )
+
+        if heading_match:
+            heading_level = len(heading_match.group(1))
+            index += 1
+
+            while index < len(lines):
+                next_heading = any_heading_pattern.match(
+                    lines[index].strip()
+                )
+
+                if (
+                    next_heading
+                    and len(next_heading.group(1)) <= heading_level
+                ):
+                    break
+
+                index += 1
+
             continue
 
-        query = search_response.get("query", "")
+        cleaned_lines.append(lines[index])
+        index += 1
 
-        response_data = search_response.get("response")
+    # Match the heading level used by Section 11.
+    verification_heading_pattern = re.compile(
+        r"^(#{1,6})\s*11\.\s*Further Verification Required\s*$",
+        re.IGNORECASE
+    )
 
-        if isinstance(response_data, dict):
-            results = response_data.get("results", [])
+    heading_level = 1
+
+    for line in cleaned_lines:
+        match = verification_heading_pattern.match(line.strip())
+
+        if match:
+            heading_level = len(match.group(1))
+            break
+
+    references_heading = (
+        "#" * heading_level
+        + " 10. Sources and References"
+    )
+
+    references_section = references_heading + "\n\n" + "\n".join(
+        reference_lines[1:]
+    )
+
+    # Insert Section 10 immediately before Section 11.
+    verification_index = None
+
+    for index, line in enumerate(cleaned_lines):
+        if verification_heading_pattern.match(line.strip()):
+            verification_index = index
+            break
+
+    if verification_index is not None:
+        cleaned_lines = (
+            cleaned_lines[:verification_index]
+            + [references_section, ""]
+            + cleaned_lines[verification_index:]
+        )
+    else:
+        cleaned_lines.extend(["", references_section])
+
+    # Prepare validation warnings.
+    warnings = []
+
+    if unknown_ids:
+        warnings.append(
+            "The report used source IDs that were not present "
+            "in the selected source list: "
+            + ", ".join(unknown_ids)
+            + ". These citations require manual review."
+        )
+
+    if not cited_ids:
+        warnings.append(
+            "No source citations were detected in the report. "
+            "The listed sources were supplied to the research "
+            "agent, but the claims still require manual citation review."
+        )
+
+    if warnings:
+        warning_text = (
+            "Reference validation warning:\n\n"
+            + "\n".join("- " + warning for warning in warnings)
+        )
+
+        verification_index = None
+
+        for index, line in enumerate(cleaned_lines):
+            if verification_heading_pattern.match(line.strip()):
+                verification_index = index
+                break
+
+        if verification_index is not None:
+            cleaned_lines = (
+                cleaned_lines[:verification_index + 1]
+                + ["", warning_text, ""]
+                + cleaned_lines[verification_index + 1:]
+            )
         else:
-            results = search_response.get("results", [])
+            cleaned_lines.extend([
+                "",
+                "#" * heading_level
+                + " 11. Further Verification Required",
+                "",
+                warning_text
+            ])
 
-        # Also support a complete Tavily response nested under "results".
-        if isinstance(results, dict):
-            results = results.get("results", [])
+    return "\n".join(cleaned_lines).strip() + "\n"
+        
 
-        if not isinstance(results, list):
-            continue
-
-        for item in results:
-            if not isinstance(item, dict):
-                continue
-
-            url = str(item.get("url") or "").strip()
-
-            if not url:
-                continue
-
-            normalized_url = normalize_url(url)
-
-            if not normalized_url:
-                continue
-
-            content = str(
-                item.get("content")
-                or item.get("raw_content")
-                or ""
-            ).strip()
-
-            if normalized_url in unique_sources:
-                existing = unique_sources[normalized_url]
-
-                if len(content) > len(existing["content"]):
-                    existing["content"] = content[:MAX_CONTENT_LENGTH]
-
-                continue
-
-            unique_sources[normalized_url] = {
-                "title": str(item.get("title") or "Untitled source"),
-                "url": url,
-                "content": content[:MAX_CONTENT_LENGTH],
-                "score": item.get("score", 0),
-                "source_type": classify_source(url),
-                "published_date": item.get("published_date"),
-                "search_query": query
-            }
-
-    return list(unique_sources.values())
 
 
 # --------------------------------------------------
