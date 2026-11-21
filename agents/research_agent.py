@@ -258,32 +258,54 @@ def call_gemini(prompt, api_key, max_tokens=8000, json_mode=False):
         {"Content-Type": "application/json"},
         "Gemini"
     )
-
-
 def extract_gemini_text(result):
+    if not isinstance(result, dict):
+        raise ValueError("Gemini returned an invalid response format.")
+
     candidates = result.get("candidates", [])
 
     if not candidates:
-        raise RuntimeError("Gemini returned no candidates.")
+        prompt_feedback = result.get("promptFeedback", {})
+        block_reason = prompt_feedback.get("blockReason")
 
-    parts = (
-        candidates[0]
-        .get("content", {})
-        .get("parts", [])
-    )
+        if block_reason:
+            raise ValueError(
+                f"Gemini blocked the prompt. Reason: {block_reason}"
+            )
+
+        raise ValueError("Gemini returned no response candidates.")
+
+    candidate = candidates[0]
+
+    if not isinstance(candidate, dict):
+        raise ValueError("Gemini returned an invalid candidate.")
+
+    finish_reason = candidate.get("finishReason")
+
+    if finish_reason and finish_reason != "STOP":
+        raise ValueError(
+            f"Gemini response was not completed. "
+            f"Finish reason: {finish_reason}"
+        )
+
+    content = candidate.get("content", {})
+    parts = content.get("parts", []) if isinstance(content, dict) else []
 
     text_parts = [
-        part.get("text", "")
+        part["text"]
         for part in parts
-        if part.get("text")
+        if isinstance(part, dict)
+        and isinstance(part.get("text"), str)
     ]
 
-    output = "\n".join(text_parts).strip()
+    response_text = "\n".join(text_parts).strip()
 
-    if not output:
-        raise RuntimeError("Gemini returned an empty response.")
+    if not response_text:
+        raise ValueError("Gemini returned an empty text response.")
 
-    return output
+    return response_text
+
+
 
 
 # --------------------------------------------------
