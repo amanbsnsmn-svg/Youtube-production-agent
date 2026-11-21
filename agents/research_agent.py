@@ -461,18 +461,31 @@ def normalize_url(url):
 
 def collect_sources(search_responses):
     unique_sources = {}
-    source_number = 0
 
     for search_response in search_responses:
+        if not isinstance(search_response, dict):
+            continue
+
         query = search_response.get("query", "")
 
-        results = (
-            search_response
-            .get("response", {})
-            .get("results", [])
-        )
+        response_data = search_response.get("response")
+
+        if isinstance(response_data, dict):
+            results = response_data.get("results", [])
+        else:
+            results = search_response.get("results", [])
+
+        # Also support a complete Tavily response nested under "results".
+        if isinstance(results, dict):
+            results = results.get("results", [])
+
+        if not isinstance(results, list):
+            continue
 
         for item in results:
+            if not isinstance(item, dict):
+                continue
+
             url = str(item.get("url") or "").strip()
 
             if not url:
@@ -480,10 +493,8 @@ def collect_sources(search_responses):
 
             normalized_url = normalize_url(url)
 
-            if normalized_url in unique_sources:
+            if not normalized_url:
                 continue
-
-            source_number += 1
 
             content = str(
                 item.get("content")
@@ -491,10 +502,16 @@ def collect_sources(search_responses):
                 or ""
             ).strip()
 
+            if normalized_url in unique_sources:
+                existing = unique_sources[normalized_url]
+
+                if len(content) > len(existing["content"]):
+                    existing["content"] = content[:MAX_CONTENT_LENGTH]
+
+                continue
+
             unique_sources[normalized_url] = {
-                "title": str(
-                    item.get("title") or "Untitled source"
-                ).strip(),
+                "title": str(item.get("title") or "Untitled source"),
                 "url": url,
                 "content": content[:MAX_CONTENT_LENGTH],
                 "score": item.get("score", 0),
@@ -807,11 +824,11 @@ Return the complete report in Markdown.
 # --------------------------------------------------
 # REFERENCE LIST VALIDATION
 # --------------------------------------------------
-
 def complete_references(report, selected_sources):
     source_lookup = {
-        source["source_id"]: source
+        str(source["source_id"]): source
         for source in selected_sources
+        if source.get("source_id")
     }
 
     cited_ids = set(
@@ -824,17 +841,16 @@ def complete_references(report, selected_sources):
         if source_id not in source_lookup
     )
 
+    valid_reference_ids = sorted(
+        source_id
+        for source_id in cited_ids
+        if source_id in source_lookup
+    )
+
     if cited_ids:
-        reference_ids = sorted(
-            source_id
-            for source_id in cited_ids
-            if source_id in source_lookup
-        )
+        reference_ids = valid_reference_ids
     else:
-        reference_ids = [
-            source["source_id"]
-            for source in selected_sources
-        ]
+        reference_ids = sorted(source_lookup.keys())
 
     reference_lines = [
         "# 10. Sources and References",
@@ -845,72 +861,100 @@ def complete_references(report, selected_sources):
         source = source_lookup[source_id]
 
         reference_lines.append(
-            f"* **[{source_id}]** "
-            f"{source.get('title', 'Untitled source')}; "
-            f"{source.get('url', '')}; "
-            f"Classification: {source.get('source_type', 'unknown')}; "
+            f"**[{source_id}]** "
+            f"{source.get('title', 'Untitled source')}. "
+            f"{source.get('url', '')} "
+            f"Classification: "
+            f"{source.get('source_type', 'unknown')}. "
             f"Published date: "
             f"{source.get('published_date') or 'Not provided'}."
         )
 
     if not reference_ids:
         reference_lines.append(
-            "No valid source IDs were cited in the report."
+            "No valid source references were available."
         )
 
     references_section = "\n".join(reference_lines)
 
-    pattern = re.compile(
-        r"(?im)^#\s*10\.\s*Sources and References\s*$"
+    references_pattern = re.compile(
+        r"(?ims)^#\s*10\.\s*Sources and References\s*$"
         r".*?"
-        r"(?=^#\s*11\.\s*Further Verification Required\s*$|\Z)",
-        re.DOTALL
+        r"(?=^#\s*11\.\s*Further Verification Required\s*$|\Z)"
     )
 
-    if pattern.search(report):
-        report = pattern.sub(
-            references_section + "\n\n",
-            report
+    if references_pattern.search(report):
+        report = references_pattern.sub(
+            lambda match: references_section + "\n\n",
+            report,
+            count=1
         )
     else:
-        report += "\n\n" + references_section + "\n"
+        verification_heading = re.search(
+            r"(?im)^#\s*11\.\s*Further Verification Required\s*$",
+            report
+        )
+
+        if verification_heading:
+            position = verification_heading.start()
+
+            report = (
+                report[:position]
+                + references_section
+                + "\n\n"
+                + report[position:]
+            )
+        else:
+            report += "\n\n" + references_section + "\n"
+
+    warnings = []
 
     if unknown_ids:
-        warning = (
-            "\n\nAdditional reference validation warning: "
+        warnings.append(
             "The report used source IDs that were not present "
             "in the selected source list: "
             + ", ".join(unknown_ids)
             + ". These citations require manual review."
         )
 
-        verification_pattern = re.compile(
-            r"(?im)(^#\s*11\.\s*Further Verification Required\s*$)"
-        )
-
-        if verification_pattern.search(report):
-            report = verification_pattern.sub(
-                r"\1\n" + warning + "\n",
-                report,
-                count=1
-            )
-        else:
-            report += (
-                "\n\n# 11. Further Verification Required\n"
-                + warning
-            )
-
     if not cited_ids:
-        warning = (
-            "\n\nReference validation warning: "
+        warnings.append(
             "No source citations were detected in the report. "
             "The listed sources were supplied to the research "
             "agent, but the claims still require manual citation review."
         )
 
-        report += warning
+    if warnings:
+        warning_text = (
+            "Reference validation warning:\n\n"
+            + "\n\n".join(
+                "- " + warning for warning in warnings
+            )
+        )
+
+        verification_pattern = re.compile(
+            r"(?im)^#\s*11\.\s*Further Verification Required\s*$"
+        )
+
+        if verification_pattern.search(report):
+            report = verification_pattern.sub(
+                lambda match: (
+                    match.group(0)
+                    + "\n\n"
+                    + warning_text
+                ),
+                report,
+                count=1
+            )
+        else:
+            report += (
+                "\n\n# 11. Further Verification Required\n\n"
+                + warning_text
+                + "\n"
+            )
 
     return report
+
 
 
 # --------------------------------------------------
