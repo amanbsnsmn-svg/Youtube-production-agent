@@ -55,14 +55,14 @@ OFFICIAL_DOMAINS = [
     "chicagofed.org",
     "newyorkfed.org",
     "richmondfed.org",
-    "atlanticfed.org",
+    "atlantafed.org",
     "clevelandfed.org",
     "dallasfed.org",
     "kansascityfed.org",
     "minneapolisfed.org",
     "bostonfed.org",
     "philadelphiafed.org",
-    "sanjosefed.org"
+    "frbsf.org"
 ]
 
 RESEARCH_DOMAINS = [
