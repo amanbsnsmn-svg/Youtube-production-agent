@@ -1311,12 +1311,30 @@ def research_topic(topic):
         "sources_used_in_report": selected_sources,
         "gemini_research": gemini_result,
         "reference_validation": {
-            "selected_source_count": len(selected_sources),
-            "cited_source_ids": sorted(
-                set(re.findall(r"\[(S\d+)\]", report))
+    "selected_source_count": len(selected_sources),
+    "cited_source_ids": sorted(
+        {
+            source_id.upper()
+            for bracket_content in re.findall(
+                r"\[([^\]]+)\]",
+                report,
+            )
+            for source_id in re.findall(
+                r"\bS\d+\b",
+                bracket_content,
+                flags=re.IGNORECASE
             )
         }
-    }
+        - {
+            source_id.upper()
+            for source_id in re.findall(
+                r"\*\*\[(S\d+)\]\*\*",
+                report,
+                flags=re.IGNORECASE
+            )
+        }
+    )
+        }
 
     print("\nWeb research completed successfully!")
     print(f"Complexity: {complexity}")
