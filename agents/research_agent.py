@@ -743,54 +743,7 @@ def complete_references(report, selected_sources):
     references_heading = (
         "#" * heading_level
         + " 10. Sources and References"
-    )
 
-    references_section = references_heading + "\n\n" + "\n".join(
-        reference_lines[1:]
-    )
-
-    # Insert Section 10 immediately before Section 11.
-    verification_index = None
-
-    for index, line in enumerate(cleaned_lines):
-        if verification_heading_pattern.match(line.strip()):
-            verification_index = index
-            break
-
-    if verification_index is not None:
-        cleaned_lines = (
-            cleaned_lines[:verification_index]
-            + [references_section, ""]
-            + cleaned_lines[verification_index:]
-        )
-    else:
-        cleaned_lines.extend(["", references_section])
-
-    # Prepare validation warnings.
-    warnings = []
-
-    if unknown_ids:
-        warnings.append(
-            "The report used source IDs that were not present "
-            "in the selected source list: "
-            + ", ".join(unknown_ids)
-            + ". These citations require manual review."
-        )
-
-    if not cited_ids:
-        warnings.append(
-            "No source citations were detected in the report. "
-            "The listed sources were supplied to the research "
-            "agent, but the claims still require manual citation review."
-        )
-
-    if warnings:
-        warning_text = (
-            "Reference validation warning:\n\n"
-            + "\n".join("- " + warning for warning in warnings)
-        )
-
-        verification_index = None
 def complete_references(report, selected_sources):
     if not isinstance(report, str):
         raise ValueError(
