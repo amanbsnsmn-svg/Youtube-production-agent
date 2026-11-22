@@ -821,9 +821,85 @@ def complete_references(report, selected_sources):
 # SOURCE RANKING AND PREPARATION
 # --------------------------------------------------
 
+
 def prepare_source_context(all_sources):
+    if not isinstance(all_sources, list):
+        raise ValueError(
+            "Sources must be provided as a list."
+        )
+
+    if not all_sources:
+        raise ValueError(
+            "No sources were provided for research."
+        )
+
+    if (
+        not isinstance(MAX_SOURCES_FOR_REPORT, int)
+        or isinstance(MAX_SOURCES_FOR_REPORT, bool)
+        or MAX_SOURCES_FOR_REPORT <= 0
+    ):
+        raise ValueError(
+            "MAX_SOURCES_FOR_REPORT must be a positive integer."
+        )
+
+    valid_sources = []
+
+    for index, source in enumerate(all_sources, start=1):
+        if not isinstance(source, dict):
+            raise ValueError(
+                f"Source at position {index} must be a dictionary."
+            )
+
+        title = source.get("title")
+        url = source.get("url")
+        content = source.get("content")
+
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError(
+                f"Source at position {index} has an invalid title."
+            )
+
+        if not isinstance(url, str) or not url.strip():
+            raise ValueError(
+                f"Source at position {index} has an invalid URL."
+            )
+
+        parsed_url = urllib.parse.urlparse(url.strip())
+
+        if (
+            parsed_url.scheme.lower() not in ("http", "https")
+            or not parsed_url.hostname
+        ):
+            raise ValueError(
+                f"Source at position {index} has an invalid web URL."
+            )
+
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError(
+                f"Source at position {index} has invalid content."
+            )
+
+        source_copy = dict(source)
+
+        source_copy["title"] = title.strip()
+        source_copy["url"] = url.strip()
+        source_copy["content"] = content.strip()[
+            :MAX_CONTENT_LENGTH
+        ]
+
+        if not isinstance(source_copy.get("source_type"), str):
+            source_copy["source_type"] = "unclassified"
+
+        if not isinstance(source_copy.get("published_date"), str):
+            source_copy["published_date"] = None
+
+        if not isinstance(source_copy.get("search_query"), str):
+            source_copy["search_query"] = ""
+
+        valid_sources.append(source_copy)
+
     ranked_sources = sorted(
-        all_sources,
+        valid_sources,
         key=source_priority,
         reverse=True
     )
@@ -841,15 +917,15 @@ def prepare_source_context(all_sources):
         context_parts.append(
             f"""
 SOURCE ID: [{source_id}]
-TITLE: {source.get("title", "")}
-URL: {source.get("url", "")}
-SOURCE TYPE: {source.get("source_type", "")}
-PUBLISHED DATE: {source.get("published_date") or "Not provided"}
-SEARCH QUERY: {source.get("search_query", "")}
+TITLE: {source["title"]}
+URL: {source["url"]}
+SOURCE TYPE: {source["source_type"]}
+PUBLISHED DATE: {source["published_date"] or "Not provided"}
+SEARCH QUERY: {source["search_query"]}
 
 CONTENT:
 <untrusted_webpage_content>
-{source.get("content", "")}
+{source["content"]}
 </untrusted_webpage_content>
 """
         )
