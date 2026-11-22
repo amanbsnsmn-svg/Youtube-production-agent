@@ -916,6 +916,29 @@ CORE EVIDENCE RULES
 
 12. If a source does not support a claim, do not cite it.
 
+13. Before citing a source, examine its actual supplied
+    content and verify that it supports the specific claim.
+
+14. Do not cite a source merely because its title,
+    website or search query appears relevant.
+
+15. A source supporting a general topic does not
+    automatically support every numerical claim about it.
+
+16. For numerical claims, verify that the source supports
+    the exact figure, measurement, definition and period.
+
+17. Do not use one citation to support multiple claims
+    unless the source independently supports each claim.
+
+18. If the supplied source content does not contain
+    sufficient evidence, do not treat the claim as verified.
+
+19. Place unsupported or insufficiently supported claims
+    in the "Further Verification Required" section.
+
+20. Never imply that a claim has been independently
+    verified when only a search-result snippet is available.
 ==================================================
 CONFLICTING FIGURES AND DEFINITIONS
 ==================================================
