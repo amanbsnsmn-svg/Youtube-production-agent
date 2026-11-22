@@ -463,12 +463,26 @@ def search_tavily(query, api_key):
         "Authorization": f"Bearer {api_key}"
     }
 
-    return make_api_request(
+        result = make_api_request(
         url,
         payload,
         headers,
         "Tavily"
     )
+
+    if not isinstance(result, dict):
+        raise RuntimeError(
+            "Tavily returned an invalid response format."
+        )
+
+    results = result.get("results")
+
+    if not isinstance(results, list):
+        raise RuntimeError(
+            "Tavily response does not contain a valid results list."
+        )
+
+    return result
 
 
 # --------------------------------------------------
