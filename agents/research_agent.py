@@ -1368,10 +1368,10 @@ def research_topic(topic):
             "TAVILY_API_KEY is missing."
         )
 
-    if not topic or not topic.strip():
-        raise RuntimeError(
-            "A research topic is required."
-        )
+    if not isinstance(topic, str) or not topic.strip():
+    raise ValueError(
+        "A research topic must be a non-empty string."
+)
 
     topic = topic.strip()
 
