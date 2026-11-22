@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-f
+
 
 MODEL = "gemini-3.1-flash-lite"
 
