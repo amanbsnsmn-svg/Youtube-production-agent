@@ -731,19 +731,6 @@ def complete_references(report, selected_sources):
         re.IGNORECASE
     )
 
-    heading_level = 1
-
-    for line in cleaned_lines:
-        match = verification_heading_pattern.match(line.strip())
-
-        if match:
-            heading_level = len(match.group(1))
-            break
-
-    references_heading = (
-        "#" * heading_level
-        + " 10. Sources and References"
-
 def complete_references(report, selected_sources):
     if not isinstance(report, str):
         raise ValueError(
