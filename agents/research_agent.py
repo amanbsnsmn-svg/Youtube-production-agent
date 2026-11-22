@@ -791,9 +791,208 @@ def complete_references(report, selected_sources):
         )
 
         verification_index = None
+def complete_references(report, selected_sources):
+    if not isinstance(report, str):
+        raise ValueError(
+            "Research report must be a string."
+        )
+
+    if not isinstance(selected_sources, list):
+        raise ValueError(
+            "Selected sources must be a list."
+        )
+
+    source_lookup = {}
+
+    for source in selected_sources:
+        if not isinstance(source, dict):
+            continue
+
+        source_id = source.get("source_id")
+
+        if isinstance(source_id, str) and source_id.strip():
+            source_lookup[source_id.upper()] = source
+
+    lines = report.splitlines()
+
+    reference_heading_pattern = re.compile(
+        r"^\s*(#{1,6}\s*)?10\.\s*Sources and References\s*$",
+        re.IGNORECASE
+    )
+
+    verification_heading_pattern = re.compile(
+        r"^\s*(#{1,6}\s*)?11\.\s*Further Verification Required\s*$",
+        re.IGNORECASE
+    )
+
+    section_heading_pattern = re.compile(
+        r"^\s*(#{1,6}\s*)?\d+\.\s+"
+    )
+
+    # Remove existing Section 10 and its contents.
+    cleaned_lines = []
+    index = 0
+
+    while index < len(lines):
+        if reference_heading_pattern.match(lines[index]):
+            index += 1
+
+            while index < len(lines):
+                if section_heading_pattern.match(lines[index]):
+                    break
+
+                index += 1
+
+            continue
+
+        cleaned_lines.append(lines[index])
+        index += 1
+
+    # Extract citations only from the report body,
+    # excluding the reference section.
+    body_lines = []
+    index = 0
+
+    while index < len(cleaned_lines):
+        if verification_heading_pattern.match(cleaned_lines[index]):
+            break
+
+        body_lines.append(cleaned_lines[index])
+        index += 1
+
+    body_text = "\n".join(body_lines)
+
+    bracket_contents = re.findall(
+        r"\[([^\]]+)\]",
+        body_text
+    )
+
+    cited_ids = set()
+
+    for bracket_content in bracket_contents:
+        found_ids = re.findall(
+            r"\bS\d+\b",
+            bracket_content,
+            flags=re.IGNORECASE
+        )
+
+        cited_ids.update(
+            source_id.upper()
+            for source_id in found_ids
+        )
+
+    valid_reference_ids = sorted(
+        source_id
+        for source_id in cited_ids
+        if source_id in source_lookup
+    )
+
+    unknown_ids = sorted(
+        source_id
+        for source_id in cited_ids
+        if source_id not in source_lookup
+    )
+
+    # Build references only from sources actually cited.
+    reference_lines = [
+        "10. Sources and References",
+        ""
+    ]
+
+    for source_id in valid_reference_ids:
+        source = source_lookup[source_id]
+
+        reference_lines.append(
+            f"**[{source_id}]** "
+            f"{source.get('title') or 'Untitled source'}. "
+            f"{source.get('url') or ''} "
+            f"Classification: "
+            f"{source.get('source_type') or 'unknown'}. "
+            f"Published date: "
+            f"{source.get('published_date') or 'Not provided'}."
+        )
+
+    if not valid_reference_ids:
+        reference_lines.append(
+            "No valid cited source references were available."
+        )
+
+    # Detect the heading style used by Section 11.
+    heading_level = 1
+
+    for line in cleaned_lines:
+        match = verification_heading_pattern.match(line)
+
+        if match:
+            heading_prefix = match.group(1) or ""
+            heading_level = len(heading_prefix.strip())
+
+            if heading_level == 0:
+                heading_level = 1
+
+            break
+
+    references_heading = (
+        "#" * heading_level
+        + " 10. Sources and References"
+    )
+
+    references_section = (
+        references_heading
+        + "\n\n"
+        + "\n".join(reference_lines[1:])
+    )
+
+    # Insert Section 10 immediately before Section 11.
+    verification_index = None
+
+    for index, line in enumerate(cleaned_lines):
+        if verification_heading_pattern.match(line):
+            verification_index = index
+            break
+
+    if verification_index is not None:
+        cleaned_lines = (
+            cleaned_lines[:verification_index]
+            + [references_section, ""]
+            + cleaned_lines[verification_index:]
+        )
+    else:
+        cleaned_lines.extend([
+            "",
+            references_section
+        ])
+
+    # Generate validation warnings.
+    warnings = []
+
+    if unknown_ids:
+        warnings.append(
+            "The report used source IDs that were not present "
+            "in the selected source list: "
+            + ", ".join(unknown_ids)
+            + ". These citations require manual review."
+        )
+
+    if not cited_ids:
+        warnings.append(
+            "No source citations were detected in the report. "
+            "The report requires manual citation review."
+        )
+
+    if warnings:
+        warning_text = (
+            "Reference validation warning:\n\n"
+            + "\n".join(
+                "- " + warning
+                for warning in warnings
+            )
+        )
+
+        verification_index = None
 
         for index, line in enumerate(cleaned_lines):
-            if verification_heading_pattern.match(line.strip()):
+            if verification_heading_pattern.match(line):
                 verification_index = index
                 break
 
@@ -813,6 +1012,7 @@ def complete_references(report, selected_sources):
             ])
 
     return "\n".join(cleaned_lines).strip() + "\n"
+
         
 
 
