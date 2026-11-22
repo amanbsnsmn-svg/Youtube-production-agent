@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-
+f
 
 MODEL = "gemini-3.1-flash-lite"
 
@@ -184,14 +184,15 @@ def source_priority(source):
 
     source_type = source.get("source_type", "unclassified")
 
-    try:
+        try:
         score = float(source.get("score", 0) or 0)
     except (TypeError, ValueError):
         score = 0
 
+    if not 0 <= score <= 1:
+        score = 0
+
     return priorities.get(source_type, 0) + score * 10
-
-
 # --------------------------------------------------
 # API REQUESTS
 # --------------------------------------------------
