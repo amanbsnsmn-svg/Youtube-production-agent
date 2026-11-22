@@ -378,6 +378,11 @@ Return exactly the required number of queries.
 
     try:
         plan = json.loads(text_output)
+    if not isinstance(plan, dict):
+    raise ValueError(
+        "Gemini returned an invalid research plan. "
+        "Expected a JSON object."
+    )
     except json.JSONDecodeError:
         raise RuntimeError(
             "Gemini returned an invalid research plan."
