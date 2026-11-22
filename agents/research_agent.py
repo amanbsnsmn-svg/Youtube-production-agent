@@ -313,7 +313,7 @@ def extract_gemini_text(result):
 # --------------------------------------------------
 
 def plan_research(topic, api_key):
-      if not isinstance(topic, str) or not topic.strip():
+    if not isinstance(topic, str) or not topic.strip():
         raise ValueError(
             "Research topic must be a non-empty string."
 )
