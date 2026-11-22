@@ -491,20 +491,71 @@ def search_tavily(query, api_key):
 # --------------------------------------------------
 
 def normalize_url(url):
-    try:
-        parsed = urllib.parse.urlparse(url)
+    if not isinstance(url, str) or not url.strip():
+        return ""
 
-        scheme = parsed.scheme.lower() or "https"
-        domain = (parsed.hostname or "").lower().removeprefix("www.")
-        path = parsed.path.rstrip("/")
+    try:
+        parsed = urllib.parse.urlparse(url.strip())
+
+        if parsed.scheme.lower() not in ("http", "https"):
+            return ""
+
+        if not parsed.hostname:
+            return ""
+
+        scheme = parsed.scheme.lower()
+
+        domain = parsed.hostname.lower().removeprefix("www.")
 
         if not domain:
-            return url.strip().lower()
+            return ""
 
-        return f"{scheme}://{domain}{path}"
+        port = parsed.port
 
-    except Exception:
-        return url.strip().lower()
+        if port and not (
+            (scheme == "http" and port == 80)
+            or (scheme == "https" and port == 443)
+        ):
+            domain = f"{domain}:{port}"
+
+        path = parsed.path.rstrip("/") or "/"
+
+        tracking_parameters = {
+            "fbclid",
+            "gclid",
+            "dclid",
+            "msclkid",
+            "ref",
+            "source"
+        }
+
+        query_parameters = urllib.parse.parse_qsl(
+            parsed.query,
+            keep_blank_values=True
+        )
+
+        clean_parameters = [
+            (key, value)
+            for key, value in query_parameters
+            if not key.lower().startswith("utm_")
+            and key.lower() not in tracking_parameters
+        ]
+
+        clean_parameters.sort()
+
+        query = urllib.parse.urlencode(clean_parameters)
+
+        return urllib.parse.urlunparse((
+            scheme,
+            domain,
+            path,
+            "",
+            query,
+            ""
+        ))
+
+    except (ValueError, TypeError):
+        return ""
 def collect_sources(search_responses):
     unique_sources = {}
 
