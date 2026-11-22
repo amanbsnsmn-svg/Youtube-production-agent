@@ -505,7 +505,71 @@ def normalize_url(url):
 
     except Exception:
         return url.strip().lower()
+def collect_sources(search_responses):
+    unique_sources = {}
 
+    if not isinstance(search_responses, list):
+        raise ValueError(
+            "Search responses must be a list."
+        )
+
+    for search_item in search_responses:
+        if not isinstance(search_item, dict):
+            continue
+
+        query = search_item.get("query", "")
+        response = search_item.get("response", {})
+
+        if not isinstance(response, dict):
+            continue
+
+        results = response.get("results", [])
+
+        if not isinstance(results, list):
+            continue
+
+        for item in results:
+            if not isinstance(item, dict):
+                continue
+
+            url = item.get("url")
+
+            if not isinstance(url, str) or not url.strip():
+                continue
+
+            parsed = urllib.parse.urlparse(url.strip())
+
+            if (
+                parsed.scheme.lower() not in ("http", "https")
+                or not parsed.hostname
+            ):
+                continue
+
+            normalized_url = normalize_url(url)
+
+            if normalized_url in unique_sources:
+                continue
+
+            title = item.get("title")
+            content = item.get("content")
+
+            if not isinstance(title, str) or not title.strip():
+                continue
+
+            if not isinstance(content, str) or not content.strip():
+                continue
+
+            unique_sources[normalized_url] = {
+                "title": title.strip(),
+                "url": url.strip(),
+                "content": content.strip()[:MAX_CONTENT_LENGTH],
+                "score": item.get("score", 0),
+                "published_date": item.get("published_date"),
+                "source_type": classify_source(url),
+                "search_query": query
+            }
+
+    return list(unique_sources.values())
 def complete_references(report, selected_sources):
     source_lookup = {
         str(source.get("source_id")).upper(): source
