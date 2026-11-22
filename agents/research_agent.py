@@ -689,9 +689,9 @@ def complete_references(report, selected_sources):
     lines = report.splitlines()
 
     reference_heading_pattern = re.compile(
-        r"^(#{1,6})\s*10\.\s*Sources and References\s*$",
-        re.IGNORECASE
-    )
+    r"^(#{1,6})?\s*10\.\s*Sources and References\s*$",
+    re.IGNORECASE
+)
 
     any_heading_pattern = re.compile(r"^(#{1,6})\s+")
 
@@ -704,7 +704,7 @@ def complete_references(report, selected_sources):
         )
 
         if heading_match:
-            heading_level = len(heading_match.group(1))
+            heading_level = len(heading_match.group(1) or "#")
             index += 1
 
             while index < len(lines):
