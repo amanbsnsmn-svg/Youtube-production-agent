@@ -1620,11 +1620,11 @@ def research_topic(topic):
             for source_id in re.findall(
                 r"\*\*\[(S\d+)\]\*\*",
                 report,
-                flags=re.IGNORECASE
-            )
+                flags=re.IGNORECASE)
+                )
         }
-    }
-        
+}
+
 
     print("\nWeb research completed successfully!")
     print(f"Complexity: {complexity}")
