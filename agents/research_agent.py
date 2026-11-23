@@ -379,9 +379,9 @@ Return exactly the required number of queries.
         json_mode=True
     )
 
-    text_output = extract_gemini_text(result)
+        text_output = extract_gemini_text(result)
 
-        try:
+    try:
         plan = json.loads(text_output)
 
         if not isinstance(plan, dict):
