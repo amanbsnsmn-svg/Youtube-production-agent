@@ -1623,8 +1623,8 @@ def research_topic(topic):
                 flags=re.IGNORECASE
             )
         }
-    )
-        }
+    }
+        
 
     print("\nWeb research completed successfully!")
     print(f"Complexity: {complexity}")
