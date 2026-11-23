@@ -821,7 +821,7 @@ def complete_references(report, selected_sources):
             for source_id in found_ids
         )
 
-    valid_reference_ids = sorted(
+        valid_reference_ids = sorted(
         source_id
         for source_id in cited_ids
         if source_id in source_lookup
@@ -831,7 +831,7 @@ def complete_references(report, selected_sources):
         source_id
         for source_id in cited_ids
         if source_id not in source_lookup
-    )
+)
 
     # Build references only from sources actually cited.
     reference_lines = [
