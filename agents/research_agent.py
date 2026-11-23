@@ -1621,9 +1621,11 @@ def research_topic(topic):
                 r"\*\*\[(S\d+)\]\*\*",
                 report,
                 flags=re.IGNORECASE)
-                )
+                                    )
+                }
+            )
         }
-}
+    }
 
 
     print("\nWeb research completed successfully!")
