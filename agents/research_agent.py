@@ -621,31 +621,6 @@ def collect_sources(search_responses):
             }
 
     return list(unique_sources.values())
-def complete_references(report, selected_sources):
-    source_lookup = {
-        str(source.get("source_id")).upper(): source
-        for source in selected_sources
-        if source.get("source_id")
-    }
-
-    # Extract individual and grouped citations:
-    # [S02] and [S02, S29] are both supported.
-    cited_ids = set()
-
-    bracket_contents = re.findall(r"\[([^\]]+)\]", report)
-
-    for bracket_content in bracket_contents:
-        found_ids = re.findall(
-            r"\bS\d+\b",
-            bracket_content,
-            flags=re.IGNORECASE
-        )
-        cited_ids.update(source_id.upper() for source_id in found_ids)
-
-    unknown_ids = sorted(
-        source_id
-        for source_id in cited_ids
-        if source_id not in source_lookup
 
 def complete_references(report, selected_sources):
     if not isinstance(report, str):
@@ -681,9 +656,9 @@ def complete_references(report, selected_sources):
         re.IGNORECASE
     )
 
-    section_heading_pattern = re.compile(
-        r"^\s*(#{1,6}\s*)?\d+\.\s+"
-    )
+        section_heading_pattern = re.compile(
+        r"^\s*(?:#{1,6}\s*)?\d+\.\s+[A-Z][^\n]*$"
+        )
 
     # Remove existing Section 10 and its contents.
     cleaned_lines = []
@@ -724,7 +699,6 @@ def complete_references(report, selected_sources):
     )
 
     cited_ids = set()
-
     for bracket_content in bracket_contents:
         found_ids = re.findall(
             r"\bS\d+\b",
@@ -737,7 +711,7 @@ def complete_references(report, selected_sources):
             for source_id in found_ids
         )
 
-        valid_reference_ids = sorted(
+    valid_reference_ids = sorted(
         source_id
         for source_id in cited_ids
         if source_id in source_lookup
@@ -747,6 +721,8 @@ def complete_references(report, selected_sources):
         source_id
         for source_id in cited_ids
         if source_id not in source_lookup
+)
+    
 )
 
     # Build references only from sources actually cited.
