@@ -657,8 +657,8 @@ def complete_references(report, selected_sources):
     )
 
         section_heading_pattern = re.compile(
-        r"^\s*(?:#{1,6}\s*)?\d+\.\s+[A-Z][^\n]*$"
-        )
+    r"^\s*(?:#{1,6}\s*)?\d+\.\s+[A-Z][^\n]*$"
+    )
 
     # Remove existing Section 10 and its contents.
     cleaned_lines = []
@@ -717,12 +717,10 @@ def complete_references(report, selected_sources):
         if source_id in source_lookup
     )
 
-    unknown_ids = sorted(
+        unknown_ids = sorted(
         source_id
         for source_id in cited_ids
         if source_id not in source_lookup
-)
-    
 )
 
     # Build references only from sources actually cited.
