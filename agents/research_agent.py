@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 
-MODEL = "gemini-3.1-flash-lite"
+MODEL = "gemini-2.0-flash"
 
 SEARCH_COUNTS = {
     "simple": 2,
@@ -446,8 +446,7 @@ Return exactly the required number of queries.
     return plan, result
 
 
-#
---------------------------------------------------
+# --------------------------------------------------
 # TAVILY SEARCH
 # --------------------------------------------------
 
@@ -779,8 +778,7 @@ def complete_references(report, selected_sources):
         + "\n".join(reference_lines[1:])
     )
 
-    # Insert Section 10
-    immediately before Section 11.
+    # Insert Section 10 immediately before Section 11.
     verification_index = None
 
     for index, line in enumerate(cleaned_lines):
@@ -851,8 +849,8 @@ def complete_references(report, selected_sources):
     return "\n".join(cleaned_lines).strip() + "\n"
 
 
-#
---------------------------------------------------
+
+#---------------------------------------------------
 # SOURCE RANKING AND PREPARATION
 # --------------------------------------------------
 
@@ -967,8 +965,8 @@ CONTENT:
     return "\n\n".join(context_parts), selected_sources
 
 
-#
---------------------------------------------------
+
+#---------------------------------------------------
 # RESEARCH REPORT PROMPT
 # --------------------------------------------------
 
@@ -1239,7 +1237,7 @@ Before producing the report, check:
 - Is the explanation understandable to a general
   United States audience?
 
-Write in clear, natural English.
+Write in clear, natural United State English.
 
 Avoid textbook-style filler.
 Do not exaggerate.
@@ -1249,8 +1247,7 @@ Return the complete report in Markdown.
 """
 
 
-#
---------------------------------------------------
+# --------------------------------------------------
 # MAIN RESEARCH FUNCTION
 # --------------------------------------------------
 
