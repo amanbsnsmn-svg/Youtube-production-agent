@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 
-MODEL = "gemini-2.0-flash"
+MODEL = "gemini-3.8-flash"
 
 SEARCH_COUNTS = {
     "simple": 2,
