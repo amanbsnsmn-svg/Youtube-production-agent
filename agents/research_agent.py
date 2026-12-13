@@ -237,7 +237,6 @@ def call_gemini(prompt, api_key, max_tokens=8000, json_mode=False):
     )
 
     generation_config = {
-        "temperature": 0.2,
         "maxOutputTokens": max_tokens
     }
 
