@@ -1,19 +1,28 @@
 # AI YouTube Production Agents
 
 This directory contains all specialized agents
-responsible for automated YouTube production.
+planned for an  for automated YouTube production workflow.
 
 ## Agents
 
-1. Research Agent
-2. Scriptwriting Agent
-3. Voiceover Agent
-4. Visual Planning Agent
-5. Image Generation Agent
-6. Animation Agent
-7. Video Editing Agent
-8. Thumbnail Agent
-9. SEO Agent
+1. Strategist Agent
+2. Research Agent
+3. Scriptwriting Agent
+4. Voiceover Agent
+5. Visual Planning Agent
+6. Image Generation Agent
+7. Animation Agent
+8. Video Editing Agent
+9. Thumbnail Agent
+10. SEO Agent
+
+## Development Status
+
+- Research Agent: In development/testing
+- Scriptwriting Agent: Initial version created
+- Strategist Agent: Planned
+- Remaining Agents: Planned
+  
 
 All agents operate through a cloud-based
-workflow with human approval.
+workflow with human approval at key stages.
