@@ -16,6 +16,7 @@ jobs:
   initialize:
     runs-on: ubuntu-latest
 
+    
     steps:
       - name: Download repository
         uses: actions/checkout@v4
@@ -25,12 +26,42 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install Scriptwriting Agent dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "google-genai>=3.4.0"
+
       - name: Initialize project and run Gemini research
         run: python run.py --topic "$TOPIC"
         env:
           TOPIC: ${{ inputs.topic }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+
+      - name: Run Scriptwriting Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          RESEARCH_REPORT=$(find projects -type f -name "research_report.md" | head -n 1)
+
+          if [ -z "$RESEARCH_REPORT" ]; then
+            echo "Research report not found!"
+            exit 1
+          fi
+
+          RESEARCH_JSON="$(dirname "$RESEARCH_REPORT")/research_response.json"
+
+          if [ ! -f "$RESEARCH_JSON" ]; then
+            echo "Research JSON not found!"
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$(dirname "$RESEARCH_REPORT")")"
+
+          python agents/script_agent.py \
+            --research-report "$RESEARCH_REPORT" \
+            --research-json "$RESEARCH_JSON" \
+            --output-dir "$PROJECT_DIR/script"
 
       - name: Save project workspace
         uses: actions/upload-artifact@v4
@@ -39,4 +70,5 @@ jobs:
           path: projects/
           if-no-files-found: error
           retention-days: 7
+          
           
