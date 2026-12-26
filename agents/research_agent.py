@@ -208,7 +208,7 @@ def make_api_request(url, payload, headers, service_name):
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=600) as response:
+        with urllib.request.urlopen(request, timeout=180) as response:
             return json.loads(response.read().decode("utf-8"))
 
     except urllib.error.HTTPError as error:
